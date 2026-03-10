@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KinoStream — Фильмы и сериалы онлайн</title>
+    <!-- Tailwind + Font Awesome -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        /* ==================== ОСНОВНЫЕ СТИЛИ ==================== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #141414;
+            color: white;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #e50914;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff0a16;
+        }
+
+        /* Анимации для карточек */
+        .movie-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .movie-card:hover {
+            transform: scale(1.05);
+            z-index: 10;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Градиент для hero-секции */
+        .hero-gradient {
+            background: linear-gradient(to top, #141414 10%, transparent 90%);
+        }
+
+        /* Анимация перехода страниц */
+        .page-transition {
+            animation: fade 0.3s ease;
+        }
+
+        @keyframes fade {
+            from { opacity: 0.5; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Скрытие скроллбара */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Стили для рейтинга */
+        .rating-good { color: #4caf50; }
+        .rating-average { color: #ff9800; }
+        .rating-bad { color: #f44336; }
+
+        /* Анимация для уведомлений */
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        @keyframes slideOut {
+            from { transform: translateX(0); }
+            to { transform: translateX(100%); }
+        }
+
+        .notification-show {
+            animation: slideIn 0.3s forwards;
+        }
+
+        .notification-hide {
+            animation: slideOut 0.3s forwards;
+        }
+
+        /* Адаптивность для мобильных */
+        @media (max-width: 768px) {
+            .movie-card:hover {
+                transform: scale(1.02);
+            }
+            
+            h1 {
+                font-size: 2rem !important;
+            }
+        }
+
+        /* Скелетон загрузки */
+        .skeleton {
+            background: linear-gradient(90deg, #1f1f1f 25%, #2a2a2a 50%, #1f1f1f 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Стили для видео плеера */
+        .video-player {
+            width: 100%;
+            background: black;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .video-player video {
+            width: 100%;
+            height: auto;
+            max-height: 70vh;
+        }
+
+        /* Анимация пульсации для TOP */
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Стили для выбора сезонов */
+        .season-selector {
+            background: #2a2a2a;
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .season-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .season-btn.active {
+            background: #e50914;
+            color: white;
+        }
+
+        .episode-list {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #1f1f1f;
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .episode-item {
+            padding: 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border-bottom: 1px solid #333;
+        }
+
+        .episode-item:hover {
+            background: #2a2a2a;
+        }
+
+        .episode-item.active {
+            background: #e50914;
+        }
+
+        /* Стили для сообщения об ошибке видео */
+        .video-error {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: white;
+            background: rgba(0,0,0,0.8);
+            padding: 20px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="bg-[#141414] text-white font-sans antialiased">
+
+<!-- НАВИГАЦИЯ -->
+<nav class="fixed w-full z-50 bg-gradient-to-b from-black/80 to-transparent p-4 transition-all duration-300">
+    <div class="container mx-auto flex justify-between items-center">
+        <div class="flex items-center gap-8">
+            <a href="#" onclick="changePage('home'); return false;" class="text-3xl font-bold text-red-600 tracking-tighter">KINOSTREAM</a>
+            <ul class="hidden md:flex gap-6 text-sm text-gray-300">
+                <li><a href="#" onclick="changePage('home'); return false;" class="hover:text-white transition" id="nav-home">Главная</a></li>
+                <li><a href="#" onclick="changePage('series'); return false;" class="hover:text-white transition" id="nav-series">Сериалы</a></li>
+                <li><a href="#" onclick="changePage('movies'); return false;" class="hover:text-white transition" id="nav-movies">Фильмы</a></li>
+                <li><a href="#" onclick="changePage('new'); return false;" class="hover:text-white transition" id="nav-new">Новинки</a></li>
+                <li><a href="#" onclick="changePage('favorites'); return false;" class="hover:text-white transition" id="nav-fav">Избранное</a></li>
+            </ul>
+        </div>
+        <div class="flex items-center gap-4">
+            <i class="fas fa-search text-gray-300 hover:text-white cursor-pointer" onclick="openSearch()"></i>
+            <i class="fas fa-bell text-gray-300 hover:text-white cursor-pointer" onclick="showNotifications()"></i>
+            <div class="w-8 h-8 bg-red-600 rounded flex items-center justify-center font-bold cursor-pointer" onclick="changePage('profile')">U</div>
+        </div>
+    </div>
+</nav>
+
+<!-- КОНТЕЙНЕР ДЛЯ ДИНАМИЧЕСКИХ СТРАНИЦ -->
+<main id="page-content" class="page-transition">
+    <!-- сюда будет подгружаться контент через JS -->
+</main>
+
+<!-- ПОДВАЛ -->
+<footer class="bg-black py-6 mt-10 border-t border-gray-800">
+    <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+        <p class="mb-2">KinoStream — смотри фильмы и сериалы онлайн бесплатно</p>
+        <div class="flex justify-center gap-4 mb-2">
+            <i class="fab fa-facebook hover:text-white cursor-pointer"></i>
+            <i class="fab fa-instagram hover:text-white cursor-pointer"></i>
+            <i class="fab fa-twitter hover:text-white cursor-pointer"></i>
+        </div>
+        <p>&copy; 2025 KinoStream. Все данные демонстрационные.</p>
+    </div>
+</footer>
+
+<!-- МОДАЛЬНОЕ ОКНО ПОИСКА -->
+<div id="search-modal" class="fixed inset-0 bg-black/95 z-50 hidden flex items-start justify-center pt-24">
+    <div class="w-full max-w-2xl mx-4">
+        <div class="flex gap-2 mb-6">
+            <input type="text" id="search-input" placeholder="Поиск фильмов и сериалов..." class="w-full p-4 bg-gray-900 text-white rounded-lg border border-gray-700 focus:border-red-500 outline-none text-lg">
+            <button onclick="closeSearch()" class="px-6 py-4 bg-gray-800 rounded-lg hover:bg-gray-700 transition">Закрыть</button>
+        </div>
+        <div id="search-results" class="grid grid-cols-2 md:grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto"></div>
+    </div>
+</div>
+
+<!-- УВЕДОМЛЕНИЯ -->
+<div id="notification-toast" class="fixed top-20 right-4 bg-gray-900 border-l-4 border-red-500 p-4 rounded shadow-lg transform transition-transform translate-x-full z-50">
+    <p class="font-bold">Новые уведомления</p>
+    <p class="text-sm text-gray-400">Скоро появятся новые фильмы!</p>
+</div>
+
+<script>
+    // ==================== БАЗА ДАННЫХ ФИЛЬМОВ ====================
+    const moviesDB = {
+        // ФИЛЬМЫ
+        'freddy': {
+            id: 'freddy',
+            title: 'Пять ночей с Фредди',
+            originalTitle: 'Five Nights at Freddy\'s',
+            year: '2023',
+            rating: '7.2',
+            age: '16+',
+            duration: '1ч 50мин',
+            genre: 'Ужасы, Триллер',
+            description: 'Охранник устраивается на работу в заброшенную пиццерию «У Фредди» и обнаруживает, что ночью аниматроники оживают. Теперь ему предстоит выжить пять ночей, полных кошмаров и загадок.',
+            cast: 'Джош Хатчерсон, Пайпер Рубио, Элизабет Лэил',
+            director: 'Эмма Тамми',
+            trailer: 'https://www.youtube.com/embed/0VH9WCFV6XQ',
+            backdrop: '/t5zCBSB5xMDKcDqe91qahCOUYVV.jpg',
+            poster: '/t5zCBSB5xMDKcDqe91qahCOUYVV.jpg',
+            type: 'movie',
+            // ИСПОЛЬЗУЕМ ТОЛЬКО ЭТИ РАБОЧИЕ ССЫЛКИ
+            videoUrl: 'https://litter.catbox.moe/wc3lp0gijyux0dnb.mp4'
+        },
+        'fast10': {
+            id: 'fast10',
+            title: 'Форсаж 10',
+            originalTitle: 'Fast X',
+            year: '2023',
+            rating: '7.8',
+            age: '16+',
+            duration: '2ч 21мин',
+            genre: 'Боевик, Криминал',
+            description: 'Семья Дома Торетто сталкивается с самым опасным противником — кибертеррористом Данте, который жаждет отомстить за смерть отца.',
+            cast: 'Вин Дизель, Джейсон Момоа, Мишель Родригес',
+            director: 'Луи Летерье',
+            trailer: 'https://www.youtube.com/embed/32RAq6JzY-w',
+            backdrop: '/1E5baAaEse26fej7uHcjOgEE2t2.jpg',
+            poster: '/1E5baAaEse26fej7uHcjOgEE2t2.jpg',
+            type: 'movie',
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4'
+        },
+        'spider': {
+            id: 'spider',
+            title: 'Человек-паук: Паутина вселенных',
+            originalTitle: 'Spider-Man: Across the Spider-Verse',
+            year: '2023',
+            rating: '8.9',
+            age: '12+',
+            duration: '2ч 20мин',
+            genre: 'Мультфильм, Фантастика',
+            description: 'Майлз Моралес отправляется в мультивселенную, где встречает разных Пауков. Но когда вселенные начинают рушиться, ему придётся сделать трудный выбор.',
+            cast: 'Шамеик Мур, Хейли Стайнфелд, Джейк Джонсон',
+            director: 'Хоаким Дос Сантос',
+            trailer: 'https://www.youtube.com/embed/cqGjhVJWtEg',
+            backdrop: '/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
+            poster: '/8Vt6mWEReuy4Of61Lnj5Xj704m8.jpg',
+            type: 'movie',
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'
+        },
+        'avatar2': {
+            id: 'avatar2',
+            title: 'Аватар: Путь воды',
+            originalTitle: 'Avatar: The Way of Water',
+            year: '2022',
+            rating: '8.3',
+            age: '12+',
+            duration: '3ч 12мин',
+            genre: 'Фантастика, Приключения',
+            description: 'Джейк Салли и Нейтири обзавелись семьёй, но люди снова возвращаются на Пандору.',
+            cast: 'Сэм Уортингтон, Зои Салдана, Сигурни Уивер',
+            director: 'Джеймс Кэмерон',
+            trailer: 'https://www.youtube.com/embed/d9MyW72ELq0',
+            backdrop: '/4HodYYKEIsGOdinkGi2Ucz6X9i0.jpg',
+            poster: '/4HodYYKEIsGOdinkGi2Ucz6X9i0.jpg',
+            type: 'movie',
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+        },
+        'guardians3': {
+            id: 'guardians3',
+            title: 'Стражи Галактики 3',
+            originalTitle: 'Guardians of the Galaxy Vol. 3',
+            year: '2023',
+            rating: '8.5',
+            age: '16+',
+            duration: '2ч 30мин',
+            genre: 'Фантастика, Боевик',
+            description: 'Стражи Галактики пытаются спасти Ракету от Высшего Эволюционера.',
+            cast: 'Крис Пратт, Зои Салдана, Дэйв Батиста',
+            director: 'Джеймс Ганн',
+            trailer: 'https://www.youtube.com/embed/u3V5KDHRQvk',
+            backdrop: '/r2J02Z2OpNTctfOSN1Ydgii51I3.jpg',
+            poster: '/r2J02Z2OpNTctfOSN1Ydgii51I3.jpg',
+            type: 'movie',
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'
+        },
+        'johnwick4': {
+            id: 'johnwick4',
+            title: 'Джон Уик 4',
+            originalTitle: 'John Wick: Chapter 4',
+            year: '2023',
+            rating: '8.7',
+            age: '18+',
+            duration: '2ч 49мин',
+            genre: 'Боевик, Триллер',
+            description: 'Джон Уик продолжает борьбу с Правлением Кланов. На кону его свобода и жизнь.',
+            cast: 'Киану Ривз, Донни Йен, Билл Скарсгард',
+            director: 'Чад Стахелски',
+            trailer: 'https://www.youtube.com/embed/qEVUtrk8_B4',
+            backdrop: '/hrMc7j8258j8982.jpg',
+            poster: '/hrMc7j8258j8982.jpg',
+            type: 'movie',
+            videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4'
+        },
+        
+        // ==================== СЕРИАЛЫ ====================
+        'lastofus': {
+            id: 'lastofus',
+            title: 'Одни из нас',
+            originalTitle: 'The Last of Us',
+            year: '2023',
+            rating: '9.2',
+            age: '18+',
+            seasons: '1 сезон',
+            genre: 'Драма, Ужасы, Постапокалипсис',
+            description: 'В мире, разрушенном глобальной пандемией, контрабандист Джоэл должен доставить девочку-подростка Элли через всю страну. То, что начинается как простая работа, превращается в опасное путешествие, от которого зависит будущее человечества.',
+            cast: 'Педро Паскаль, Белла Рэмзи, Гэбриел Луна',
+            director: 'Крейг Мейзин, Нил Дракманн',
+            trailer: 'https://www.youtube.com/embed/uLtkt8BonwM',
+            backdrop: '/lastofusbackdrop.jpg',
+            poster: '/lastofusposter.jpg',
+            type: 'series',
+            seasons: [
+                {
+                    number: 1,
+                    episodes: [
+                        { number: 1, title: 'Когда ты потерялся в темноте', duration: '1ч 21мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+                        { number: 2, title: 'Заражённые', duration: '55мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' },
+                        { number: 3, title: 'Долгое-долгое время', duration: '1ч 15мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' },
+                        { number: 4, title: 'Пожалуйста, держи меня за руку', duration: '50мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4' },
+                        { number: 5, title: 'Терпеть и выживать', duration: '1ч 10мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4' }
+                    ]
+                }
+            ]
+        },
+        'mandalorian': {
+            id: 'mandalorian',
+            title: 'Мандалорец',
+            originalTitle: 'The Mandalorian',
+            year: '2019',
+            rating: '8.8',
+            age: '16+',
+            seasons: '3 сезона',
+            genre: 'Фантастика, Фэнтези, Приключения',
+            description: 'Одинокий мандалорец-наёмник путешествует по далёкой галактике, выполняя опасные задания. Но его жизнь меняется, когда он встречает загадочного Малыша, за которым охотятся остатки Империи.',
+            cast: 'Педро Паскаль, Карл Уэзерс, Джина Карано',
+            director: 'Джон Фавро, Дэйв Филони',
+            trailer: 'https://www.youtube.com/embed/aOC8E8z_ifw',
+            backdrop: '/mandalorianbackdrop.jpg',
+            poster: '/mandalorianposter.jpg',
+            type: 'series',
+            seasons: [
+                {
+                    number: 1,
+                    episodes: [
+                        { number: 1, title: 'Глава 1: Мандалорец', duration: '45мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+                        { number: 2, title: 'Глава 2: Дитя', duration: '40мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' },
+                        { number: 3, title: 'Глава 3: Грех', duration: '50мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' }
+                    ]
+                },
+                {
+                    number: 2,
+                    episodes: [
+                        { number: 1, title: 'Глава 9: Маршал', duration: '55мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4' },
+                        { number: 2, title: 'Глава 10: Пассажир', duration: '50мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4' }
+                    ]
+                }
+            ]
+        },
+        'boys': {
+            id: 'boys',
+            title: 'Пацаны',
+            originalTitle: 'The Boys',
+            year: '2019',
+            rating: '8.7',
+            age: '18+',
+            seasons: '4 сезона',
+            genre: 'Боевик, Комедия, Криминал',
+            description: 'Действие разворачивается в мире, где супергерои существуют и славятся своей славой и богатством. Но за кулисами они злоупотребляют своими способностями и ведут себя безнравственно. Команда «Пацаны» решает противостоять коррумпированным суперам.',
+            cast: 'Карл Урбан, Джек Куэйд, Энтони Старр',
+            director: 'Эрик Крипке',
+            trailer: 'https://www.youtube.com/embed/5S4mBrDdyXw',
+            backdrop: '/boysbackdrop.jpg',
+            poster: '/boysposter.jpg',
+            type: 'series',
+            seasons: [
+                {
+                    number: 1,
+                    episodes: [
+                        { number: 1, title: 'Имя игры', duration: '1ч 10мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+                        { number: 2, title: 'Черт возьми', duration: '1ч 5мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' },
+                        { number: 3, title: 'Получи свою награду', duration: '1ч', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' }
+                    ]
+                }
+            ]
+        },
+        'witcher': {
+            id: 'witcher',
+            title: 'Ведьмак',
+            originalTitle: 'The Witcher',
+            year: '2019',
+            rating: '8.2',
+            age: '18+',
+            seasons: '3 сезона',
+            genre: 'Фэнтези, Драма, Приключения',
+            description: 'Ведьмак Геральт из Ривии, мутант и охотник на чудовищ, путешествует по Континенту в поисках работы. Его судьба переплетается с судьбами могущественной чародейки Йеннифэр и юной принцессы Цири, которой суждено изменить мир.',
+            cast: 'Генри Кавилл, Аня Чалотра, Фрейя Аллан',
+            director: 'Лорен Шмидт Хиссрич',
+            trailer: 'https://www.youtube.com/embed/ndl1W4ltcmg',
+            backdrop: '/witcherbackdrop.jpg',
+            poster: '/witcherposter.jpg',
+            type: 'series',
+            seasons: [
+                {
+                    number: 1,
+                    episodes: [
+                        { number: 1, title: 'Начало конца', duration: '1ч 5мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+                        { number: 2, title: 'Четыре марки', duration: '1ч', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' },
+                        { number: 3, title: 'Предательская луна', duration: '1ч 10мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' }
+                    ]
+                }
+            ]
+        },
+        'houseofdragon': {
+            id: 'houseofdragon',
+            title: 'Дом Дракона',
+            originalTitle: 'House of the Dragon',
+            year: '2022',
+            rating: '8.9',
+            age: '18+',
+            seasons: '2 сезона',
+            genre: 'Фэнтези, Драма, Приключения',
+            description: 'Приквел «Игры престолов», рассказывающий о доме Таргариенов за 200 лет до событий оригинального сериала. Гражданская война за Железный трон раздирает Вестерос на части.',
+            cast: 'Пэдди Консидайн, Мэтт Смит, Эмма Д\'Арси',
+            director: 'Мигель Сапочник, Клер Килнер',
+            trailer: 'https://www.youtube.com/embed/DotnJ7tTA34',
+            backdrop: '/houseofdragonbackdrop.jpg',
+            poster: '/houseofdragonposter.jpg',
+            type: 'series',
+            seasons: [
+                {
+                    number: 1,
+                    episodes: [
+                        { number: 1, title: 'Наследники дракона', duration: '1ч 10мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+                        { number: 2, title: 'Порочный принц', duration: '1ч', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' },
+                        { number: 3, title: 'Второй своего имени', duration: '1ч 5мин', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4' }
+                    ]
+                }
+            ]
+        }
+    };
+
+    // ==================== ОСНОВНЫЕ ФУНКЦИИ ====================
+    
+    // Смена страницы
+    function changePage(page, movieId = null) {
+        // Подсветка активного пункта меню
+        document.querySelectorAll('[id^="nav-"]').forEach(link => link.classList.remove('text-white', 'font-semibold'));
+        
+        if (page === 'home' || page === 'series' || page === 'movies' || page === 'new' || page === 'favorites') {
+            const navMap = { home: 'nav-home', series: 'nav-series', movies: 'nav-movies', new: 'nav-new', favorites: 'nav-fav' };
+            const activeNav = document.getElementById(navMap[page]);
+            if(activeNav) activeNav.classList.add('text-white', 'font-semibold');
+        } else if (page === 'profile') {
+            const homeNav = document.getElementById('nav-home');
+            if(homeNav) homeNav.classList.add('text-white', 'font-semibold');
+        }
+
+        const container = document.getElementById('page-content');
+        
+        // Показываем скелетон загрузки
+        container.innerHTML = renderSkeleton();
+        
+        // Загрузка контента
+        setTimeout(() => {
+            if (movieId) {
+                container.innerHTML = renderMoviePage(movieId);
+            } else {
+                switch(page) {
+                    case 'home': container.innerHTML = renderHome(); break;
+                    case 'series': container.innerHTML = renderSeries(); break;
+                    case 'movies': container.innerHTML = renderMovies(); break;
+                    case 'new': container.innerHTML = renderNew(); break;
+                    case 'favorites': container.innerHTML = renderFavorites(); break;
+                    case 'profile': container.innerHTML = renderProfile(); break;
+                    default: container.innerHTML = renderHome();
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }, 300);
+    }
+
+    // Скелетон загрузки
+    function renderSkeleton() {
+        return `
+            <div class="container mx-auto px-4 pt-28 pb-10">
+                <div class="skeleton h-10 w-64 mb-6 rounded"></div>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    ${Array(10).fill(0).map(() => `
+                        <div>
+                            <div class="skeleton h-[300px] w-full rounded-lg mb-2"></div>
+                            <div class="skeleton h-4 w-3/4 rounded"></div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    // Страница фильма/сериала
+    function renderMoviePage(itemId) {
+        const item = moviesDB[itemId];
+        if (!item) return '<div class="pt-28 text-center">Контент не найден</div>';
+        
+        if (item.type === 'series') {
+            return renderSeriesPage(item);
+        } else {
+            return renderMovieDetailPage(item);
+        }
+    }
+
+    // Страница фильма
+    function renderMovieDetailPage(movie) {
+        const similarMovies = Object.values(moviesDB)
+            .filter(m => m.type === 'movie' && m.id !== movie.id && m.genre.split(',')[0].trim() === movie.genre.split(',')[0].trim())
+            .slice(0, 4);
+        
+        return `
+            <div class="relative min-h-screen">
+                <!-- Hero backdrop -->
+                <div class="absolute inset-0 h-[70vh] bg-cover bg-center" style="background-image: url('https://image.tmdb.org/t/p/original${movie.backdrop || movie.poster}');">
+                    <div class="absolute inset-0 bg-black/70 hero-gradient"></div>
+                </div>
+                
+                <div class="relative container mx-auto px-4 pt-32 pb-10">
+                    <!-- Кнопка назад -->
+                    <button onclick="changePage('home')" class="mb-6 text-gray-300 hover:text-white transition flex items-center gap-2 group">
+                        <i class="fas fa-arrow-left group-hover:-translate-x-1 transition"></i> Назад
+                    </button>
+                    
+                    <div class="flex flex-col md:flex-row gap-8">
+                        <!-- Постер слева -->
+                        <div class="w-full md:w-1/3 lg:w-1/4">
+                            <img src="https://image.tmdb.org/t/p/w500${movie.poster}" alt="${movie.title}" class="w-full rounded-xl shadow-2xl" onerror="this.src='https://via.placeholder.com/500x750?text=Poster'">
+                        </div>
+                        
+                        <!-- Информация справа -->
+                        <div class="w-full md:w-2/3">
+                            <div class="flex items-center gap-3 mb-2 flex-wrap">
+                                <span class="bg-red-600 text-white px-3 py-1 rounded text-sm font-bold">${movie.age}</span>
+                                <span class="text-gray-300">${movie.year}</span>
+                                <span class="text-gray-300">${movie.duration}</span>
+                                <span class="${getRatingColor(movie.rating)} font-bold">
+                                    <i class="fas fa-star text-yellow-400 mr-1"></i>${movie.rating} IMDb
+                                </span>
+                            </div>
+                            
+                            <h1 class="text-4xl md:text-5xl font-bold mb-2">${movie.title}</h1>
+                            <p class="text-xl text-gray-400 mb-4">${movie.originalTitle}</p>
+                            
+                            <div class="flex flex-wrap gap-2 mb-6">
+                                ${movie.genre.split(',').map(g => `<span class="bg-gray-800 px-3 py-1 rounded-full text-sm">${g.trim()}</span>`).join('')}
+                            </div>
+                            
+                            <p class="text-gray-300 text-lg mb-6 leading-relaxed">${movie.description}</p>
+                            
+                            <div class="grid grid-cols-2 gap-4 mb-8">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Режиссёр</p>
+                                    <p class="font-semibold">${movie.director}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-sm">В главных ролях</p>
+                                    <p class="font-semibold">${movie.cast}</p>
+                                </div>
+                            </div>
+                            
+                            <!-- КНОПКИ ДЕЙСТВИЙ -->
+                            <div class="flex flex-wrap gap-4 mb-8">
+                                <button class="bg-white text-black px-8 py-4 rounded font-bold flex items-center gap-2 hover:bg-gray-200 transition text-lg" onclick="playMovieVideo('${movie.id}')">
+                                    <i class="fas fa-play"></i> Смотреть
+                                </button>
+                                <button class="bg-gray-600/70 text-white px-8 py-4 rounded font-bold flex items-center gap-2 hover:bg-gray-600/90 transition backdrop-blur-sm text-lg" onclick="addToFavorites('${movie.id}')">
+                                    <i class="fas fa-plus"></i> В избранное
+                                </button>
+                                <button class="bg-gray-800/70 text-white px-4 py-4 rounded font-bold hover:bg-gray-700 transition" onclick="shareMovie('${movie.id}')">
+                                    <i class="fas fa-share-alt"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- ВИДЕО ПЛЕЕР (скрыт по умолчанию) -->
+                            <div id="video-player-${movie.id}" class="hidden mt-6">
+                                <h3 class="text-xl font-bold mb-3">Сейчас воспроизводится</h3>
+                                <div class="relative pb-[56.25%] h-0 rounded-xl overflow-hidden bg-black">
+                                    <video id="player-${movie.id}" class="absolute top-0 left-0 w-full h-full" controls crossorigin="anonymous">
+                                        <source src="${movie.videoUrl}" type="video/mp4">
+                                        Ваш браузер не поддерживает видео тег.
+                                    </video>
+                                </div>
+                                <div class="flex gap-2 mt-2">
+                                    <button onclick="closeVideo('${movie.id}')" class="text-sm text-gray-400 hover:text-white transition">
+                                        <i class="fas fa-times"></i> Закрыть плеер
+                                    </button>
+                                    <button onclick="showVideoHelp()" class="text-sm text-gray-400 hover:text-white transition ml-4">
+                                        <i class="fas fa-question-circle"></i> Почему не работает видео?
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Трейлер YouTube -->
+                            <div id="trailer-${movie.id}" class="mt-6">
+                                <h3 class="text-xl font-bold mb-3">Трейлер</h3>
+                                <div class="relative pb-[56.25%] h-0 rounded-xl overflow-hidden">
+                                    <iframe class="absolute top-0 left-0 w-full h-full" src="${movie.trailer}" title="YouTube trailer" frameborder="0" allowfullscreen></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Похожие фильмы -->
+                    ${similarMovies.length > 0 ? `
+                        <div class="mt-12">
+                            <h2 class="text-2xl font-bold mb-4">Похожие фильмы</h2>
+                            <div class="flex gap-4 overflow-x-auto pb-4 hide-scrollbar">
+                                ${similarMovies.map(m => movieCardSimple(m.title, m.genre.split(',')[0].trim(), m.poster, m.id)).join('')}
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            </div>
+        `;
+    }
+
+    // Страница сериала
+    function renderSeriesPage(series) {
+        return `
+            <div class="relative min-h-screen">
+                <!-- Hero backdrop -->
+                <div class="absolute inset-0 h-[70vh] bg-cover bg-center" style="background-image: url('https://image.tmdb.org/t/p/original${series.backdrop || series.poster}');">
+                    <div class="absolute inset-0 bg-black/70 hero-gradient"></div>
+                </div>
+                
+                <div class="relative container mx-auto px-4 pt-32 pb-10">
+                    <!-- Кнопка назад -->
+                    <button onclick="changePage('series')" class="mb-6 text-gray-300 hover:text-white transition flex items-center gap-2 group">
+                        <i class="fas fa-arrow-left group-hover:-translate-x-1 transition"></i> Назад к сериалам
+                    </button>
+                    
+                    <div class="flex flex-col md:flex-row gap-8">
+                        <!-- Постер слева -->
+                        <div class="w-full md:w-1/3 lg:w-1/4">
+                            <img src="https://image.tmdb.org/t/p/w500${series.poster}" alt="${series.title}" class="w-full rounded-xl shadow-2xl" onerror="this.src='https://via.placeholder.com/500x750?text=Poster'">
+                        </div>
+                        
+                        <!-- Информация справа -->
+                        <div class="w-full md:w-2/3">
+                            <div class="flex items-center gap-3 mb-2 flex-wrap">
+                                <span class="bg-red-600 text-white px-3 py-1 rounded text-sm font-bold">${series.age}</span>
+                                <span class="text-gray-300">${series.year}</span>
+                                <span class="text-gray-300">${series.seasons}</span>
+                                <span class="${getRatingColor(series.rating)} font-bold">
+                                    <i class="fas fa-star text-yellow-400 mr-1"></i>${series.rating} IMDb
+                                </span>
+                            </div>
+                            
+                            <h1 class="text-4xl md:text-5xl font-bold mb-2">${series.title}</h1>
+                            <p class="text-xl text-gray-400 mb-4">${series.originalTitle}</p>
+                            
+                            <div class="flex flex-wrap gap-2 mb-6">
+                                ${series.genre.split(',').map(g => `<span class="bg-gray-800 px-3 py-1 rounded-full text-sm">${g.trim()}</span>`).join('')}
+                            </div>
+                            
+                            <p class="text-gray-300 text-lg mb-6 leading-relaxed">${series.description}</p>
+                            
+                            <div class="grid grid-cols-2 gap-4 mb-8">
+                                <div>
+                                    <p class="text-gray-400 text-sm">Режиссёр</p>
+                                    <p class="font-semibold">${series.director}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-400 text-sm">В главных ролях</p>
+                                    <p class="font-semibold">${series.cast}</p>
+                                </div>
+                            </div>
+                            
+                            <!-- КНОПКИ ДЕЙСТВИЙ -->
+                            <div class="flex flex-wrap gap-4 mb-8">
+                                <button class="bg-white text-black px-8 py-4 rounded font-bold flex items-center gap-2 hover:bg-gray-200 transition text-lg" onclick="playFirstEpisode('${series.id}')">
+                                    <i class="fas fa-play"></i> Смотреть с 1 серии
+                                </button>
+                                <button class="bg-gray-600/70 text-white px-8 py-4 rounded font-bold flex items-center gap-2 hover:bg-gray-600/90 transition backdrop-blur-sm text-lg" onclick="addToFavorites('${series.id}')">
+                                    <i class="fas fa-plus"></i> В избранное
+                                </button>
+                            </div>
+                            
+                            <!-- ВИДЕО ПЛЕЕР ДЛЯ СЕРИАЛА -->
+                            <div id="series-player-${series.id}" class="hidden mt-6">
+                                <h3 class="text-xl font-bold mb-3" id="current-episode-title-${series.id}"></h3>
+                                <div class="relative pb-[56.25%] h-0 rounded-xl overflow-hidden bg-black">
+                                    <video id="series-video-${series.id}" class="absolute top-0 left-0 w-full h-full" controls crossorigin="anonymous">
+                                        <source src="" type="video/mp4">
+                                    </video>
+                                </div>
+                                <div class="flex gap-2 mt-2">
+                                    <button onclick="closeSeriesVideo('${series.id}')" class="text-sm text-gray-400 hover:text-white transition">
+                                        <i class="fas fa-times"></i> Закрыть плеер
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- ВЫБОР СЕЗОНОВ И СЕРИЙ -->
+                            <div class="mt-8 bg-[#1f1f1f] p-6 rounded-xl">
+                                <h3 class="text-xl font-bold mb-4">Все серии</h3>
+                                
+                                <!-- Кнопки сезонов -->
+                                <div class="season-selector flex gap-2 mb-4 overflow-x-auto">
+                                    ${series.seasons.map(season => `
+                                        <button onclick="selectSeason('${series.id}', ${season.number})" class="season-btn" id="season-${series.id}-${season.number}">
+                                            ${season.number} сезон
+                                        </button>
+                                    `).join('')}
+                                </div>
+                                
+                                <!-- Список серий -->
+                                <div id="episodes-${series.id}" class="episode-list">
+                                    ${renderEpisodes(series.id, series.seasons[0].number)}
+                                </div>
+                            </div>
+                            
+                            <!-- Трейлер YouTube -->
+                            <div id="trailer-${series.id}" class="mt-6">
+                                <h3 class="text-xl font-bold mb-3">Трейлер</h3>
+                                <div class="relative pb-[56.25%] h-0 rounded-xl overflow-hidden">
+                                    <iframe class="absolute top-0 left-0 w-full h-full" src="${series.trailer}" title="YouTube trailer" frameborder="0" allowfullscreen></iframe>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Функция для отображения серий
+    function renderEpisodes(seriesId, seasonNumber) {
+        const series = moviesDB[seriesId];
+        const season = series.seasons.find(s => s.number === seasonNumber);
+        
+        return season.episodes.map(ep => `
+            <div class="episode-item" onclick="playSeriesEpisode('${seriesId}', ${seasonNumber}, ${ep.number})">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <span class="font-bold">${ep.number} серия.</span> ${ep.title}
+                    </div>
+                    <span class="text-sm text-gray-400">${ep.duration}</span>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // Выбор сезона
+    function selectSeason(seriesId, seasonNumber) {
+        const series = moviesDB[seriesId];
+        
+        // Обновляем активную кнопку
+        series.seasons.forEach(s => {
+            const btn = document.getElementById(`season-${seriesId}-${s.number}`);
+            if (btn) {
+                if (s.number === seasonNumber) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            }
+        });
+        
+        // Обновляем список серий
+        const episodesDiv = document.getElementById(`episodes-${seriesId}`);
+        episodesDiv.innerHTML = renderEpisodes(seriesId, seasonNumber);
+    }
+
+    // Воспроизведение серии
+    function playSeriesEpisode(seriesId, seasonNumber, episodeNumber) {
+        const series = moviesDB[seriesId];
+        const season = series.seasons.find(s => s.number === seasonNumber);
+        const episode = season.episodes.find(e => e.number === episodeNumber);
+        
+        // Скрываем трейлер
+        const trailerDiv = document.getElementById(`trailer-${seriesId}`);
+        if (trailerDiv) trailerDiv.classList.add('hidden');
+        
+        // Показываем плеер
+        const playerDiv = document.getElementById(`series-player-${seriesId}`);
+        playerDiv.classList.remove('hidden');
+        
+        // Обновляем название серии
+        document.getElementById(`current-episode-title-${seriesId}`).textContent = 
+            `${seasonNumber} сезон ${episodeNumber} серия: ${episode.title}`;
+        
+        // Загружаем видео
+        const video = document.getElementById(`series-video-${seriesId}`);
+        video.src = episode.videoUrl;
+        video.load();
+        video.play().catch(e => {
+            console.log('Ошибка воспроизведения:', e);
+            showVideoHelp();
+        });
+        
+        // Подсвечиваем активную серию
+        document.querySelectorAll('.episode-item').forEach(el => el.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+    }
+
+    // Воспроизвести первую серию
+    function playFirstEpisode(seriesId) {
+        const series = moviesDB[seriesId];
+        const firstSeason = series.seasons[0];
+        const firstEpisode = firstSeason.episodes[0];
+        playSeriesEpisode(seriesId, firstSeason.number, firstEpisode.number);
+    }
+
+    // Закрыть видео сериала
+    function closeSeriesVideo(seriesId) {
+        const playerDiv = document.getElementById(`series-player-${seriesId}`);
+        const trailerDiv = document.getElementById(`trailer-${seriesId}`);
+        const video = document.getElementById(`series-video-${seriesId}`);
+        
+        if (video) {
+            video.pause();
+            video.currentTime = 0;
+        }
+        
+        playerDiv.classList.add('hidden');
+        trailerDiv.classList.remove('hidden');
+    }
+
+    // Воспроизведение видео фильма
+    function playMovieVideo(movieId) {
+        const movie = moviesDB[movieId];
+        
+        // Скрываем трейлер
+        const trailerDiv = document.getElementById(`trailer-${movieId}`);
+        if (trailerDiv) trailerDiv.classList.add('hidden');
+        
+        // Показываем плеер
+        const playerDiv = document.getElementById(`video-player-${movieId}`);
+        playerDiv.classList.remove('hidden');
+        
+        const video = document.getElementById(`player-${movieId}`);
+        video.src = movie.videoUrl;
+        video.load();
+        video.play().catch(e => {
+            console.log('Ошибка воспроизведения:', e);
+            showVideoHelp();
+        });
+    }
+
+    // Закрытие видео фильма
+    function closeVideo(movieId) {
+        const playerDiv = document.getElementById(`video-player-${movieId}`);
+        const trailerDiv = document.getElementById(`trailer-${movieId}`);
+        const video = document.getElementById(`player-${movieId}`);
+        
+        if (video) {
+            video.pause();
+            video.currentTime = 0;
+        }
+        
+        playerDiv.classList.add('hidden');
+        trailerDiv.classList.remove('hidden');
+    }
+
+    // Показать помощь по видео
+    function showVideoHelp() {
+        alert('Видео не работает из-за ограничений браузера (CORS). Используйте тестовые ссылки:\n\n' +
+              'Big Buck Bunny: https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4\n' +
+              'Elephants Dream: https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4\n\n' +
+              'Ваша ссылка должна быть с правильным CORS заголовками.');
+    }
+
+    // ==================== ГЛАВНАЯ ====================
+    function renderHome() {
+        const popularMovies = ['fast10', 'spider', 'avatar2', 'guardians3', 'johnwick4'];
+        const popularSeries = ['lastofus', 'mandalorian', 'boys', 'witcher', 'houseofdragon'];
+        
+        return `
+            <header class="relative h-[80vh] w-full">
+                <div class="absolute inset-0 bg-[url('https://image.tmdb.org/t/p/original/t5zCBSB5xMDKcDqe91qahCOUYVV.jpg')] bg-cover bg-center"></div>
+                <div class="absolute inset-0 bg-black/40 hero-gradient"></div>
+                <div class="relative z-10 container mx-auto h-full flex flex-col justify-center px-4 pt-20">
+                    <span class="text-red-500 font-bold tracking-widest text-sm mb-2 animate-pulse">ТОП 1 В РОССИИ</span>
+                    <h1 class="text-5xl md:text-7xl font-bold mb-4 max-w-2xl drop-shadow-lg">Пять ночей с Фредди</h1>
+                    <p class="text-gray-300 text-lg mb-6 max-w-xl line-clamp-3">Охранник начинает работать в пиццерии «У Фредди», где аниматроники-животные ночью оживают.</p>
+                    <div class="flex gap-4 flex-wrap">
+                        <button class="bg-white text-black px-8 py-3 rounded font-bold flex items-center gap-2 hover:bg-gray-200 transition" onclick="changePage('movie', 'freddy')"><i class="fas fa-play"></i> Смотреть</button>
+                        <button class="bg-gray-600/70 text-white px-8 py-3 rounded font-bold flex items-center gap-2 hover:bg-gray-600/90 transition backdrop-blur-sm" onclick="changePage('movie', 'freddy')"><i class="fas fa-info-circle"></i> Подробнее</button>
+                    </div>
+                </div>
+            </header>
+
+            <section class="container mx-auto px-4 -mt-20 relative z-20 pb-10">
+                <h2 class="text-xl font-bold mb-4 text-gray-100 flex items-center gap-2">
+                    <i class="fas fa-fire text-red-500"></i> Популярные фильмы
+                </h2>
+                <div class="flex gap-4 overflow-x-auto pb-4 hide-scrollbar">
+                    ${popularMovies.map(id => {
+                        const m = moviesDB[id];
+                        return movieCard(m.title, '98% совпадение', m.poster, m.year, m.id);
+                    }).join('')}
+                </div>
+
+                <h2 class="text-xl font-bold mb-4 mt-8 text-gray-100 flex items-center gap-2">
+                    <i class="fas fa-tv text-blue-500"></i> Популярные сериалы
+                </h2>
+                <div class="flex gap-4 overflow-x-auto pb-4 hide-scrollbar">
+                    ${popularSeries.map(id => {
+                        const s = moviesDB[id];
+                        return movieCard(s.title, `${s.seasons}`, s.poster, s.year, s.id);
+                    }).join('')}
+                </div>
+            </section>
+        `;
+    }
+
+    // ==================== ДРУГИЕ СТРАНИЦЫ ====================
+    function renderSeries() {
+        const series = Object.values(moviesDB).filter(item => item.type === 'series');
+        
+        return `
+            <div class="container mx-auto px-4 pt-28 pb-10">
+                <h1 class="text-3xl font-bold mb-6">Сериалы <span class="text-red-500">· все сезоны</span></h1>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    ${series.map(s => movieCardSimple(s.title, s.seasons || 'Сериал', s.poster, s.id)).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderMovies() {
+        const movies = Object.values(moviesDB).filter(item => item.type === 'movie');
+        
+        return `
+            <div class="container mx-auto px-4 pt-28 pb-10">
+                <h1 class="text-3xl font-bold mb-6">Фильмы <span class="text-red-500">· все жанры</span></h1>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    ${movies.map(m => movieCardSimple(m.title, m.genre.split(',')[0].trim(), m.poster, m.id)).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderNew() {
+        return `
+            <div class="container mx-auto px-4 pt-28 pb-10">
+                <h1 class="text-3xl font-bold mb-6">Новинки 2025</h1>
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    ${Object.values(moviesDB).slice(0, 4).map(item => 
+                        movieCardSimple(item.title, item.type === 'series' ? 'Сериал' : 'Фильм', item.poster, item.id)
+                    ).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderFavorites() {
+        const favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+        
+        if (favorites.length === 0) {
+            return `
+                <div class="container mx-auto px-4 pt-28 pb-10 text-center">
+                    <i class="fas fa-heart text-red-500 text-6xl mb-4"></i>
+                    <h2 class="text-2xl font-bold">Здесь пока ничего нет</h2>
+                    <p class="text-gray-400 mb-6">Добавляйте фильмы и сериалы в избранное</p>
+                    <button onclick="changePage('movies')" class="bg-red-600 px-6 py-3 rounded font-bold hover:bg-red-700 transition">Перейти к фильмам</button>
+                </div>
+            `;
+        }
+        
+        const favoriteItems = favorites.map(id => moviesDB[id]).filter(item => item);
+        
+        return `
+            <div class="container mx-auto px-4 pt-28 pb-10">
+                <h1 class="text-3xl font-bold mb-6">Избранное</h1>
+                <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    ${favoriteItems.map(item => movieCardSimple(item.title, item.type === 'series' ? 'Сериал' : 'Фильм', item.poster, item.id)).join('')}
+                </div>
+            </div>
+        `;
+    }
+
+    function renderProfile() {
+        const favoritesCount = JSON.parse(localStorage.getItem('favorites') || '[]').length;
+        
+        return `
+            <div class="container mx-auto px-4 pt-28 pb-10 max-w-md">
+                <div class="bg-[#1f1f1f] p-8 rounded-xl text-center">
+                    <div class="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center text-4xl font-bold mx-auto mb-4">U</div>
+                    <h2 class="text-2xl font-bold">User_Kinoman</h2>
+                    <p class="text-gray-400 mb-3">kinoman@example.com</p>
+                    <div class="flex justify-center gap-4 mb-4">
+                        <div class="text-center">
+                            <p class="font-bold text-xl">${favoritesCount}</p>
+                            <p class="text-gray-400 text-sm">В избранном</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // ==================== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ====================
+    
+    function getRatingColor(rating) {
+        const numRating = parseFloat(rating);
+        if (numRating >= 8) return 'text-green-400';
+        if (numRating >= 6) return 'text-yellow-400';
+        return 'text-red-400';
+    }
+
+    function movieCard(title, match, imgFile, year, itemId) {
+        return `
+            <div class="movie-card min-w-[200px] md:min-w-[250px] bg-[#1f1f1f] rounded-lg overflow-hidden cursor-pointer group relative" onclick="changePage('movie', '${itemId}')">
+                <img src="https://image.tmdb.org/t/p/w500${imgFile}" alt="${title}" class="w-full h-[350px] object-cover" onerror="this.src='https://via.placeholder.com/300x450?text=Poster'">
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex flex-col justify-center items-center gap-2">
+                    <i class="fas fa-play text-4xl text-white"></i>
+                    <span class="text-sm font-bold">${year}</span>
+                </div>
+                <div class="p-3">
+                    <h3 class="font-bold text-sm truncate">${title}</h3>
+                    <span class="text-xs text-green-400">${match}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    function movieCardSimple(title, subtitle, imgFile, itemId) {
+        return `
+            <div class="movie-card bg-[#1f1f1f] rounded-lg overflow-hidden cursor-pointer" onclick="changePage('movie', '${itemId}')">
+                <img src="https://image.tmdb.org/t/p/w500${imgFile}" alt="${title}" class="w-full h-[300px] object-cover" onerror="this.src='https://via.placeholder.com/300x450?text=No+Image'">
+                <div class="p-3">
+                    <h3 class="font-bold text-sm truncate">${title}</h3>
+                    <span class="text-xs text-gray-400">${subtitle}</span>
+                </div>
+            </div>
+        `;
+    }
+
+    // ==================== ПОИСК ====================
+    function openSearch() {
+        document.getElementById('search-modal').classList.remove('hidden');
+        document.getElementById('search-input').focus();
+        
+        document.getElementById('search-input').addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            if (query.length < 2) {
+                document.getElementById('search-results').innerHTML = '';
+                return;
+            }
+            
+            const results = Object.values(moviesDB).filter(item => 
+                item.title.toLowerCase().includes(query) || 
+                item.originalTitle.toLowerCase().includes(query)
+            );
+            
+            if (results.length === 0) {
+                document.getElementById('search-results').innerHTML = '<p class="text-gray-400 col-span-3 text-center py-8">Ничего не найдено</p>';
+            } else {
+                document.getElementById('search-results').innerHTML = results.map(item => 
+                    movieCardSimple(item.title, item.type === 'series' ? 'Сериал' : 'Фильм', item.poster, item.id)
+                ).join('');
+            }
+        });
+    }
+
+    function closeSearch() {
+        document.getElementById('search-modal').classList.add('hidden');
+        document.getElementById('search-input').value = '';
+        document.getElementById('search-results').innerHTML = '';
+    }
+
+    // ==================== УВЕДОМЛЕНИЯ ====================
+    function showNotifications() {
+        const toast = document.getElementById('notification-toast');
+        toast.classList.remove('translate-x-full');
+        toast.classList.add('notification-show');
+        
+        setTimeout(() => {
+            toast.classList.add('notification-hide');
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                toast.classList.remove('notification-show', 'notification-hide');
+            }, 300);
+        }, 3000);
+    }
+
+    function showNotification(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `fixed bottom-4 right-4 p-4 rounded-lg shadow-lg z-50 transform transition-transform translate-y-0 ${
+            type === 'success' ? 'bg-green-600' : 'bg-blue-600'
+        }`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.classList.add('translate-y-full', 'opacity-0');
+            setTimeout(() => toast.remove(), 300);
+        }, 2000);
+    }
+
+    // ==================== ИЗБРАННОЕ ====================
+    function addToFavorites(itemId) {
+        let favorites = JSON.parse(localStorage.getItem('favorites') || '[]');
+        
+        if (!favorites.includes(itemId)) {
+            favorites.push(itemId);
+            localStorage.setItem('favorites', JSON.stringify(favorites));
+            showNotification('Добавлено в избранное!', 'success');
+        } else {
+            showNotification('Уже в избранном', 'info');
+        }
+    }
+
+    // ==================== ПОДЕЛИТЬСЯ ====================
+    function shareMovie(itemId) {
+        const item = moviesDB[itemId];
+        if (navigator.share) {
+            navigator.share({
+                title: item.title,
+                text: item.description,
+                url: window.location.href,
+            });
+        } else {
+            navigator.clipboard.writeText(window.location.href);
+            showNotification('Ссылка скопирована в буфер обмена', 'success');
+        }
+    }
+
+    // ==================== СТАРТ ====================
+    window.onload = function() {
+        changePage('home');
+        
+        // Закрытие поиска по ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeSearch();
+            }
+        });
+    };
+
+    // Обработка ошибок изображений
+    document.addEventListener('error', function(e) {
+        const target = e.target;
+        if (target.tagName === 'IMG' && !target.src.includes('placeholder')) {
+            target.src = 'https://via.placeholder.com/300x450?text=KinoStream';
+        }
+    }, true);
+</script>
+
+</body>
+</html>
